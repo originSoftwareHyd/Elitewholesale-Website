@@ -33,6 +33,10 @@ Start only the backend, then run Next.js locally with hot reload:
   when both run in one Docker Compose project, or the API's public `https://` URL), `CATALOG_API_KEY`,
   `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`. Without `CATALOG_API_URL` the catalog pages show an
   error page and the server log says `CATALOG_API_URL is not set`. `localhost` never works inside a container.
+- To send enquiry forms to both configured inboxes, configure `RESEND_API_KEY` and
+  `ENQUIRY_FROM_EMAIL` as runtime environment variables for the website. The sender address must be verified
+  in Resend. For Docker Compose, set these in the root `.env`; for local development, set them in `.env.local`.
+  Never commit the Resend API key.
 - API + database on a server with HTTPS: see `backend/README.md`.
 - Everything on one server: `docker compose up -d --build` with a proxy/HTTPS in front of port 3000.
 

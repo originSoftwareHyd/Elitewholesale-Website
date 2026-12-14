@@ -7,39 +7,48 @@ import { ArrowRight, CheckCircle2, Send, ShoppingBasket, Trash2 } from "lucide-r
 import { useEnquiryCart } from "@/lib/enquiry-cart";
 import { QuantityStepper } from "@/components/ProductEnquirySelector";
 
-export default function EnquiryPageClient({ recipientEmail }: { recipientEmail: string }) {
+export default function EnquiryPageClient({ recipientEmails }: { recipientEmails: string[] }) {
   const { items, updateQuantity, removeItem, clearCart, totalCount } = useEnquiryCart();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const lines = items.map(
-      (i) =>
-        `- ${i.productName}${i.variationLabel ? ` (${i.variationLabel})` : ""} x${i.quantity}`,
-    );
-    const body = [
-      `Name: ${name}`,
-      `Email: ${email}`,
-      `Phone: ${phone}`,
-      "",
-      "Requested items:",
-      ...lines,
-      "",
-      notes ? `Notes: ${notes}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
+    setIsSubmitting(true);
+    setSubmitError("");
 
-    const mailto = `mailto:${recipientEmail}?subject=${encodeURIComponent(
-      "Wholesale Enquiry from " + (name || "website"),
-    )}&body=${encodeURIComponent(body)}`;
+    try {
+      const response = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone, notes, items }),
+      });
+      const result: unknown = await response.json();
+      const errorMessage =
+        typeof result === "object" &&
+        result !== null &&
+        "error" in result &&
+        typeof result.error === "string"
+          ? result.error
+          : "We couldn't send your enquiry. Please try again.";
 
-    window.location.href = mailto;
-    setSubmitted(true);
+      if (!response.ok) {
+        throw new Error(errorMessage);
+      }
+
+      setSubmitted(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "We couldn't send your enquiry. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   if (items.length === 0 && !submitted) {
@@ -73,12 +82,10 @@ export default function EnquiryPageClient({ recipientEmail }: { recipientEmail: 
           <CheckCircle2 className="mx-auto size-12 text-success" />
           <h2 className="mt-4 text-2xl font-black">Thank you!</h2>
           <p className="mx-auto mt-2 max-w-md text-muted-foreground">
-            Your email client should have opened with your enquiry pre-filled. If it didn&apos;t, email us
-            directly at{" "}
-            <a href={`mailto:${recipientEmail}`} className="font-semibold text-primary">
-              {recipientEmail}
-            </a>
-            .
+            Your enquiry was sent to{" "}
+            <a href={`mailto:${recipientEmails.join(",")}`} className="font-semibold text-primary">
+              {recipientEmails.join(" and ")}
+            </a>.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link href="/shop" className="btn btn-primary">View All Products</Link>
@@ -162,9 +169,14 @@ export default function EnquiryPageClient({ recipientEmail }: { recipientEmail: 
                 <span className="label">Notes (optional)</span>
                 <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="field min-h-28 resize-y" />
               </label>
-              <button type="submit" className="btn btn-primary">
+              {submitError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {submitError}
+                </p>
+              )}
+              <button type="submit" disabled={isSubmitting} className="btn btn-primary disabled:cursor-not-allowed disabled:opacity-60">
                 <Send className="size-4" />
-                Send enquiry
+                {isSubmitting ? "Sending..." : "Send enquiry"}
               </button>
             </div>
           </form>
