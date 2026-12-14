@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
 import { siteConfig } from "@/lib/site";
-
-type EnquiryItem = {
-  productName: string;
-  variationLabel?: string;
-  quantity: number;
-};
+import { renderEnquiryEmail, type EnquiryEmailItem } from "@/lib/email-templates";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -15,22 +10,25 @@ function isBoundedString(value: unknown, maxLength: number): value is string {
   return typeof value === "string" && value.trim().length <= maxLength;
 }
 
-function parseItems(value: unknown): EnquiryItem[] | null {
+function parseItems(value: unknown): EnquiryEmailItem[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 100) {
     return null;
   }
 
-  const items: EnquiryItem[] = [];
+  const items: EnquiryEmailItem[] = [];
   for (const valueItem of value) {
     if (!isRecord(valueItem)) return null;
 
-    const { productName, variationLabel, quantity } = valueItem;
+    const { productName, productSlug, variationLabel, image, quantity } = valueItem;
     if (
       typeof productName !== "string" ||
       productName.trim().length === 0 ||
       productName.length > 200 ||
+      typeof productSlug !== "string" ||
+      !/^[a-z0-9-]{1,200}$/i.test(productSlug) ||
       (variationLabel !== undefined &&
         (!isBoundedString(variationLabel, 200) || variationLabel.trim().length === 0)) ||
+      (image !== null && image !== undefined && !isBoundedString(image, 2000)) ||
       typeof quantity !== "number" ||
       !Number.isSafeInteger(quantity) ||
       quantity < 1 ||
@@ -41,7 +39,9 @@ function parseItems(value: unknown): EnquiryItem[] | null {
 
     items.push({
       productName: productName.trim(),
-      ...(typeof variationLabel === "string" ? { variationLabel: variationLabel.trim() } : {}),
+      productSlug,
+      variationLabel: typeof variationLabel === "string" ? variationLabel.trim() : null,
+      image: typeof image === "string" && image.trim() ? image.trim() : null,
       quantity,
     });
   }
@@ -66,14 +66,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid enquiry details." }, { status: 400 });
   }
 
-  const { name, email, phone, notes } = payload;
+  const { name, businessName, city, email, phone, notes } = payload;
   const items = parseItems(payload.items);
   if (
     !isBoundedString(name, 120) ||
     name.trim().length === 0 ||
+    !isBoundedString(businessName, 200) ||
+    businessName.trim().length === 0 ||
+    !isBoundedString(city, 100) ||
+    city.trim().length === 0 ||
     !isBoundedString(email, 254) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
     !isBoundedString(phone, 40) ||
+    !/^[+()\-.\s\d]{7,40}$/.test(phone.trim()) ||
     !isBoundedString(notes, 2000) ||
     items === null
   ) {
@@ -90,22 +95,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const itemLines = items.map(
-    (item) =>
-      `- ${item.productName}${item.variationLabel ? ` (${item.variationLabel})` : ""} x${item.quantity}`,
-  );
-  const text = [
-    `Name: ${name.trim()}`,
-    `Email: ${email.trim()}`,
-    `Phone: ${phone.trim() || "Not provided"}`,
-    "",
-    "Requested items:",
-    ...itemLines,
-    "",
-    notes.trim() ? `Notes: ${notes.trim()}` : "",
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const { subject, html, text } = renderEnquiryEmail({
+    name: name.trim(),
+    businessName: businessName.trim(),
+    city: city.trim(),
+    email: email.trim(),
+    phone: phone.trim(),
+    notes: notes.trim(),
+    items,
+  });
 
   try {
     const response = await fetch("https://api.resend.com/emails", {
@@ -118,7 +116,8 @@ export async function POST(request: Request) {
         from,
         to: siteConfig.enquiryEmails,
         reply_to: email.trim(),
-        subject: "New website wholesale enquiry",
+        subject,
+        html,
         text,
       }),
     });

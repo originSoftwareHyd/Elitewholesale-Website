@@ -11,8 +11,8 @@ export const siteConfig = {
   },
   phone: "+1 (971) 678-2434",
   phoneHref: "tel:+19716782434",
-  email: "elitewholesalepdx@gmail.com",
-  enquiryEmails: ["elitewholesalepdx@gmail.com", "osmdghousepasha36@gmail.com"],
+  email: "elitewholesalepdx4u@gmail.com", 
+  enquiryEmails: ["elitewholesalepdx4u@gmail.com", "osmdghousepasha36@gmail.com"],
 };
 
 export const WHOLESALE_PRICE_LABEL = "Contact us for wholesale pricing";

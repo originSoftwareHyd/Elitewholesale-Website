@@ -123,6 +123,13 @@ export default function ContactUsPage() {
                 className="field"
               />
               <input
+                name="city"
+                type="text"
+                required
+                placeholder="Your City"
+                className="field"
+              />
+              <input
                 name="email"
                 type="email"
                 required
@@ -130,10 +137,11 @@ export default function ContactUsPage() {
                 className="field"
               />
               <input
-                name="subject"
-                type="text"
-                placeholder="Subject"
-                className="field sm:col-span-2"
+                name="phone"
+                type="tel"
+                required
+                placeholder="Your Phone Number"
+                className="field"
               />
               <textarea
                 name="message"

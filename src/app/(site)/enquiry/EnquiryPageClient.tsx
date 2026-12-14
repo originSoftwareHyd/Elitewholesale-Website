@@ -10,6 +10,8 @@ import { QuantityStepper } from "@/components/ProductEnquirySelector";
 export default function EnquiryPageClient({ recipientEmails }: { recipientEmails: string[] }) {
   const { items, updateQuantity, removeItem, clearCart, totalCount } = useEnquiryCart();
   const [name, setName] = useState("");
+  const [businessName, setBusinessName] = useState("");
+  const [city, setCity] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
@@ -26,7 +28,7 @@ export default function EnquiryPageClient({ recipientEmails }: { recipientEmails
       const response = await fetch("/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, phone, notes, items }),
+        body: JSON.stringify({ name, businessName, city, email, phone, notes, items }),
       });
       const result: unknown = await response.json();
       const errorMessage =
@@ -158,12 +160,20 @@ export default function EnquiryPageClient({ recipientEmails }: { recipientEmails
                 <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="field" />
               </label>
               <label>
+                <span className="label">Business Name</span>
+                <input required type="text" value={businessName} onChange={(e) => setBusinessName(e.target.value)} className="field" />
+              </label>
+              <label>
+                <span className="label">City</span>
+                <input required type="text" value={city} onChange={(e) => setCity(e.target.value)} className="field" />
+              </label>
+              <label>
                 <span className="label">Email</span>
                 <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
               </label>
               <label>
-                <span className="label">Phone (optional)</span>
-                <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="field" />
+                <span className="label">Phone</span>
+                <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="field" />
               </label>
               <label>
                 <span className="label">Notes (optional)</span>
